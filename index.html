@@ -1,0 +1,527 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Janus Tech Industries</title>
+<style>
+/* Janus homepage. The logo is chrome silver and electric blue, so the page is built from big fields of them:
+   graphite (hero, contact), deep electric blue (band, technologies), white (products, founder), chrome silver (cyber). */
+:root {
+  --ink: #0b0c0e;
+  --ink-2: #16181c;
+  --blue: #2790ff;
+  --blue-deep: #1469e8;
+  --blue-soft: #8cc4ff;
+  --silver: #c9d1dc;
+  --paper: #f6f7f9;
+  --white: #ffffff;
+  --font-ui: "Saira Semi Condensed", "Arial Narrow", system-ui, sans-serif;
+  --vh: 100vh;
+  --slant: min(4vw, 52px);
+  color-scheme: dark;
+}
+html { background: var(--ink); }
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+body { margin: 0; background: var(--ink); color: var(--white); font-family: var(--font-ui); caret-color: var(--blue); }
+* { box-sizing: border-box; }
+::selection { background: var(--blue); color: #04101f; }
+
+#stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; }
+.seam, .flood { position: fixed; left: 50%; top: 50%; pointer-events: none; opacity: 0; }
+.seam { z-index: 1; width: 2px; height: 52vh; transform: translate(-50%, -50%) scaleY(0); }
+.flood {
+  z-index: 1; width: 70vmax; height: 70vmax; transform: translate(-50%, -50%) scale(.1);
+  background: radial-gradient(closest-side, rgba(225,235,250,.6), rgba(120,170,235,.2) 45%, transparent 72%);
+  mix-blend-mode: screen;
+}
+
+/* Loading screen */
+.loadwrap { position: fixed; inset: 0; z-index: 3; transition: opacity .7s; pointer-events: none; }
+.loadwrap.done { opacity: 0; }
+.pxstage { position: fixed; inset: 0; z-index: 3; pointer-events: none; }
+.loadnum {
+  position: absolute; left: 0; right: 0; top: calc(50% + var(--ih, 200px) / 2 + 26px); margin: 0; text-align: center;
+  font-size: 30px; font-weight: 500; letter-spacing: .12em; color: var(--white); font-variant-numeric: tabular-nums;
+}
+.loadnum small { font-size: 13px; color: var(--silver); margin-left: 4px; letter-spacing: .1em; }
+.loadlbl { position: absolute; left: 0; right: 0; top: calc(50% - var(--ih, 200px) / 2 - 44px); margin: 0; text-align: center; font-size: 12px; letter-spacing: .32em; text-transform: uppercase; color: var(--silver); }
+.status { position: fixed; z-index: 3; left: 16px; top: 22px; max-width: calc(100% - 190px); margin: 0; font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--silver); opacity: 0; transition: opacity 1s; pointer-events: none; }
+
+/* ---------- Chrome: nav, progress, controls ---------- */
+.prog { position: fixed; z-index: 7; left: 0; top: 0; height: 3px; width: 100%; background: var(--blue); transform: scaleX(0); transform-origin: left; pointer-events: none; }
+.nav {
+  position: fixed; z-index: 6; left: 0; right: 0; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: calc(env(safe-area-inset-top, 0px) + 14px) max(16px, env(safe-area-inset-right, 0px)) 14px max(16px, env(safe-area-inset-left, 0px));
+  background: transparent; color: var(--white);
+}
+.nav.solid { background: rgba(11,12,14,.94); }
+.brand { display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; font-weight: 600; letter-spacing: .3em; font-size: 14px; text-transform: uppercase; min-height: 44px; }
+.brand img { width: 36px; height: auto; display: block; }
+.nav ul { list-style: none; display: none; gap: 26px; margin: 0 170px 0 0; padding: 0; }
+.nav a.link { position: relative; color: var(--silver); text-decoration: none; font-size: 13px; letter-spacing: .18em; text-transform: uppercase; padding: 12px 2px; transition: color .2s; }
+.nav a.link::after { content: ""; position: absolute; left: 0; right: 0; bottom: 6px; height: 2px; background: var(--blue); transform: scaleX(0); transform-origin: left; transition: transform .35s; }
+.nav a.link:hover, .nav a.link.on { color: var(--white); }
+.nav a.link.on::after, .nav a.link:hover::after { transform: scaleX(1); }
+.hud-top { position: fixed; z-index: 7; right: max(16px, env(safe-area-inset-right, 0px)); top: calc(env(safe-area-inset-top, 0px) + 14px); }
+button.replay {
+  font: 600 12px/1 var(--font-ui); letter-spacing: .2em; text-transform: uppercase; color: var(--white);
+  background: rgba(11,12,14,.7); border: 1px solid rgba(201,209,220,.5); border-radius: 999px;
+  padding: 11px 18px; cursor: pointer; min-height: 40px; transition: background .2s, border-color .2s, color .2s;
+}
+button.replay:hover { background: var(--blue); border-color: var(--blue); color: #04101f; }
+button.replay:focus-visible, .btn:focus-visible, .nav a:focus-visible, a:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+.rm {
+  position: fixed; z-index: 8; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top, 0px) + 66px);
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px 14px; width: max-content; max-width: min(92vw, 560px);
+  padding: 10px 14px; border-radius: 14px; background: var(--ink-2); border: 1px solid rgba(201,209,220,.3);
+  font-size: 12px; line-height: 1.4; color: var(--silver); text-align: center;
+}
+.rm[hidden] { display: none; }
+.fallback { position: fixed; inset: 0; display: none; place-items: center; text-align: center; padding: 24px; color: var(--silver); z-index: 9; background: var(--ink); }
+.fallback.on { display: grid; }
+
+/* Intro hand-off */
+.nav, .hero-copy > * { opacity: 0; transform: translateY(14px); transition: opacity 1s ease, transform 1s ease; }
+body.site-on .nav { opacity: 1; transform: none; transition-delay: .35s; }
+body.site-on .hero-copy h1 { opacity: 1; transform: none; transition-delay: .55s; }
+body.site-on .hero-copy p { opacity: 1; transform: none; transition-delay: .85s; }
+body.site-on .hero-copy .cta { opacity: 1; transform: none; transition-delay: 1.15s; }
+body.site-on .nav.settled { transition: opacity .4s, transform .45s cubic-bezier(.2,.7,.1,1), background .3s; transition-delay: 0s; }
+body.site-on .nav.hide { transform: translateY(-110%); }
+.cue { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 10px; font-size: 11px; letter-spacing: .3em; text-transform: uppercase; color: var(--silver); opacity: 0; transition: opacity 1s 2.2s; pointer-events: none; }
+body.site-on .cue { opacity: .85; }
+@media (max-aspect-ratio: 23/20) { .cue { display: none; } }
+.cue i { width: 1px; height: 34px; background: linear-gradient(to bottom, var(--blue), transparent); animation: drip 1.8s ease-in-out infinite; }
+@keyframes drip { 0% { transform: scaleY(0); transform-origin: top; } 50% { transform: scaleY(1); transform-origin: top; } 51% { transform-origin: bottom; } 100% { transform: scaleY(0); transform-origin: bottom; } }
+
+/* ---------- Scroller + surfaces ---------- */
+.scroller { position: fixed; inset: 0; z-index: 2; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: var(--blue) var(--ink); }
+.scroller.locked { overflow-y: hidden; }
+.wrap { padding-inline: max(20px, 5vw); max-width: 1360px; margin-inline: auto; }
+.sec { position: relative; }
+.slant::before { content: ""; position: absolute; left: 0; right: 0; top: calc(var(--slant) * -1 + 1px); height: var(--slant); background: var(--bgc); clip-path: polygon(0 100%, 100% 0, 100% 100%); z-index: 1; }
+.slant.rev::before { clip-path: polygon(0 0, 100% 100%, 0 100%); }
+.on-light { --bgc: var(--paper); --fg: var(--ink); --muted: #454c57; --line: rgba(11,12,14,.16); background: var(--bgc); color: var(--fg); }
+.on-silver { --bgc: #d3d9e1; --fg: var(--ink); --muted: #3b424d; --line: rgba(11,12,14,.2); background: var(--bgc); color: var(--fg); }
+.on-blue { --bgc: var(--blue-deep); --fg: #fff; --muted: #e6efff; --line: rgba(255,255,255,.3); background: var(--bgc); color: var(--fg); }
+.on-dark { --bgc: var(--ink); --fg: #fff; --muted: var(--silver); --line: rgba(201,209,220,.2); background: var(--bgc); color: var(--fg); }
+h2 { margin: 0 0 22px; font-weight: 600; font-size: clamp(34px, 5.6vw, 88px); line-height: 1; letter-spacing: -.01em; text-wrap: balance; }
+h3 { text-wrap: balance; }
+.lede { margin: 0; max-width: 56ch; font-size: clamp(16px, 1.5vw, 19px); line-height: 1.6; color: var(--muted); }
+.chip { display: inline-flex; align-items: center; font-size: 11px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; border-radius: 999px; padding: 6px 12px; background: var(--chip-bg, rgba(255,255,255,.14)); color: var(--chip-fg, inherit); }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 24px; border-radius: 999px; text-decoration: none;
+  font-size: 13px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: inherit; border: 1.5px solid currentColor;
+  transition: background .2s, color .2s, border-color .2s, transform .2s;
+}
+.btn:hover { background: #fff; color: var(--ink); border-color: #fff; }
+.btn.primary { background: var(--blue); border-color: var(--blue); color: #04101f; }
+.btn.primary:hover { background: #fff; border-color: #fff; color: var(--ink); }
+.cta { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+
+[data-reveal] { opacity: 0; transform: translateY(30px); transition: opacity .9s ease, transform .9s cubic-bezier(.2,.7,.1,1); transition-delay: var(--d, 0s); }
+[data-reveal="scale"] { transform: scale(.94); }
+[data-reveal].in { opacity: 1; transform: none; }
+.split .w { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .12em; margin-bottom: -.12em; }
+.split .w > span { display: inline-block; transform: translateY(112%); transition: transform .95s cubic-bezier(.2,.7,.1,1) var(--d, 0ms); }
+.split.in .w > span { transform: none; }
+
+/* ---------- Hero (graphite, with a chrome sheen on the diagonal) ---------- */
+.hero { position: relative; height: calc(var(--vh) * 1.3); }
+.hero::before { content: ""; position: absolute; inset: 0 0 auto 0; height: var(--vh); pointer-events: none;
+  background: linear-gradient(118deg, transparent 52%, rgba(201,209,220,.09) 52.1%, rgba(201,209,220,.02) 66%, transparent 66.1%); }
+.hero-stick { position: absolute; left: 0; right: 0; top: 0; height: var(--vh); will-change: opacity, transform; }
+.hero-copy {
+  position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px));
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 78px); text-align: center;
+}
+.hero-copy h1 { margin: 0 0 12px; font-weight: 600; font-size: clamp(24px, 6.4vw, 34px); line-height: 1.1; letter-spacing: .01em; text-wrap: balance; color: var(--white); }
+.hero-copy p { margin: 0 auto 18px; max-width: 46ch; font-size: 15px; line-height: 1.5; color: var(--silver); }
+@media (min-aspect-ratio: 23/20) {
+  .hero-copy { right: auto; left: max(5vw, env(safe-area-inset-left, 0px)); top: 50%; bottom: auto; width: min(36vw, 540px); text-align: left; margin-top: -120px; }
+  .hero-copy h1 { font-size: clamp(30px, 3.5vw, 54px); }
+  .hero-copy p { margin-left: 0; font-size: 16px; }
+  .hero .cta { justify-content: flex-start; }
+}
+
+/* ---------- Electric-blue band ---------- */
+.band { position: relative; background: var(--blue); color: #06101f; overflow: hidden; padding: 16px 0; }
+.mq { display: flex; width: max-content; white-space: nowrap; will-change: transform; }
+.mq span { font-size: clamp(24px, 3.6vw, 48px); font-weight: 600; letter-spacing: .05em; text-transform: uppercase; padding: 0 .5em; }
+.mq span.o { color: transparent; -webkit-text-stroke: 1.5px #06101f; }
+.mq b { color: #fff; font-weight: 600; padding: 0 .1em; }
+
+/* ---------- Products: pinned gallery of colour panels on white ---------- */
+.sticky { position: sticky; top: 0; height: var(--vh); overflow: hidden; display: flex; flex-direction: column; justify-content: center; gap: clamp(12px, 2.6vh, 28px); padding-top: 60px; }
+.products .sec-head { padding-inline: max(20px, 5vw); }
+.products h2 { font-size: clamp(30px, 4.8vw, 68px); margin-bottom: 0; }
+.track { display: flex; gap: 20px; padding-inline: max(20px, 5vw); width: max-content; will-change: transform; }
+.card {
+  position: relative; flex: 0 0 auto; width: min(80vw, 440px); height: min(56vh, 480px); display: flex; flex-direction: column; overflow: hidden;
+  border-radius: 28px; padding: 22px; background: var(--pbg); color: var(--pfg); --pedge: rgba(255,255,255,.7); --pfill: rgba(255,255,255,.08); --pcore: var(--blue); --pcoreedge: #fff;
+}
+.card .top { display: flex; justify-content: space-between; align-items: center; position: relative; z-index: 1; }
+.card .chip { --chip-bg: var(--pchip, rgba(255,255,255,.14)); }
+.card h3 { margin: 0 0 6px; font-size: 24px; font-weight: 600; position: relative; z-index: 1; }
+.card p { margin: 0; font-size: 14.5px; line-height: 1.5; color: var(--pmuted); position: relative; z-index: 1; max-width: 34ch; }
+.card::before { content: ""; position: absolute; inset: 0; background: radial-gradient(300px circle at var(--mx, 50%) var(--my, 0%), rgba(255,255,255,.2), transparent 62%); opacity: 0; transition: opacity .3s; pointer-events: none; }
+.card:hover::before { opacity: 1; }
+.p-dark { --pbg: var(--ink); --pfg: #fff; --pmuted: var(--silver); --pedge: rgba(201,209,220,.75); --pfill: rgba(201,209,220,.1); --pcore: var(--blue); --pcoreedge: var(--blue-soft); }
+.p-blue { --pbg: var(--blue-deep); --pfg: #fff; --pmuted: #e6efff; --pedge: rgba(255,255,255,.9); --pfill: rgba(255,255,255,.14); --pcore: #fff; --pcoreedge: #fff; --pchip: rgba(255,255,255,.2); }
+.p-silver { --pbg: linear-gradient(150deg, #f4f6f9, #aeb8c6); --pfg: var(--ink); --pmuted: #313843; --pedge: rgba(11,12,14,.6); --pfill: rgba(11,12,14,.06); --pcore: var(--blue); --pcoreedge: var(--blue-deep); --pchip: rgba(11,12,14,.1); }
+.p-white { --pbg: #fff; --pfg: var(--ink); --pmuted: #454c57; --pedge: rgba(11,12,14,.6); --pfill: rgba(11,12,14,.04); --pcore: var(--blue); --pcoreedge: var(--blue-deep); --pchip: rgba(11,12,14,.08); box-shadow: inset 0 0 0 1.5px rgba(11,12,14,.12); }
+.xv { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; perspective: 900px; }
+.xv-in { position: relative; height: 78%; aspect-ratio: 1; transform-style: preserve-3d; animation: sway 7s ease-in-out infinite; }
+.xv::after { content: ""; position: absolute; left: 20%; right: 20%; bottom: 5%; height: 12%; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.28), transparent); filter: blur(6px); }
+@keyframes sway { 0%, 100% { transform: rotateZ(-5deg); } 50% { transform: rotateZ(5deg); } }
+.stack { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateX(calc(58deg + var(--rx, 0deg))) rotateZ(calc(-38deg + var(--ry, 0deg))); transition: transform .25s ease-out; }
+.l { position: absolute; inset: 0; border: 1.5px solid var(--pedge); border-radius: var(--r, 10px); background: var(--pfill); transform: translateZ(calc((var(--i) - 1.5) * var(--x, .3) * 62px)); }
+.l.core { border-color: var(--pcoreedge); background: var(--pcore); box-shadow: 0 14px 26px rgba(0,0,0,.28); }
+.v-round { --r: 50%; }
+.v-round .l:nth-child(2) { inset: 8%; } .v-round .l:nth-child(3) { inset: 16%; } .v-round .l:nth-child(4) { inset: 26%; }
+.v-win .l { inset: 12% 0; } .v-win .l::after { content: ""; position: absolute; left: 10%; right: 40%; top: 18%; height: 2px; background: var(--pedge); box-shadow: 0 10px var(--pedge), 0 20px var(--pedge); opacity: .6; }
+.v-con .l { border-style: dashed; --r: 18px; }
+.v-box .l:nth-child(1) { inset: 4%; } .v-box .l:nth-child(4) { inset: 20%; }
+.pfoot { display: flex; align-items: center; gap: 18px; padding-inline: max(20px, 5vw); }
+.pbar { flex: 1; height: 3px; background: var(--line); position: relative; border-radius: 2px; overflow: hidden; }
+.pbar span { position: absolute; inset: 0; background: var(--blue-deep); transform: scaleX(0); transform-origin: left; }
+.count { margin: 0; font-size: 13px; letter-spacing: .22em; color: var(--muted); font-variant-numeric: tabular-nums; }
+.note { margin: 0; font-size: 12.5px; letter-spacing: .04em; color: var(--muted); }
+
+/* ---------- Cyber: chrome silver, with a graphite scope ---------- */
+.cyber { padding-block: clamp(90px, 15vh, 170px); background: linear-gradient(180deg, #d3d9e1, #bcc4cf); }
+.cyber .grid { display: grid; gap: clamp(32px, 5vw, 72px); align-items: center; grid-template-columns: 1fr; }
+@media (min-width: 900px) { .cyber .grid { grid-template-columns: 1fr 1.05fr; } }
+.netwrap { position: relative; border-radius: 28px; overflow: hidden; aspect-ratio: 1 / 1; max-height: 72vh; width: 100%; background: var(--ink); }
+#net { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.netcap { position: absolute; left: 18px; bottom: 14px; margin: 0; font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--silver); }
+.caps { margin: 34px 0 0; padding: 0; list-style: none; }
+.cap { position: relative; padding: 18px 0; }
+.cap::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--ink); transform: scaleX(0); transform-origin: left; transition: transform 1.2s cubic-bezier(.2,.7,.1,1); }
+.cap:first-child::before { background: var(--blue-deep); }
+.cap.in::before { transform: scaleX(1); }
+.cap h3 { margin: 0 0 4px; font-size: 22px; font-weight: 600; opacity: 0; transform: translateY(14px); transition: opacity .8s .2s, transform .8s .2s; }
+.cap p { margin: 0; font-size: 15px; line-height: 1.55; color: var(--muted); max-width: 52ch; opacity: 0; transform: translateY(14px); transition: opacity .8s .35s, transform .8s .35s; }
+.cap.in h3, .cap.in p { opacity: 1; transform: none; }
+.flow { --p: 0; margin-top: clamp(52px, 9vh, 100px); position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.flow::before, .flow::after { content: ""; position: absolute; left: 0; right: 0; top: 6px; height: 2px; background: var(--line); }
+.flow::after { background: var(--blue-deep); transform: scaleX(var(--p)); transform-origin: left; }
+.step { position: relative; padding-top: 30px; opacity: .45; transition: opacity .5s; }
+.step::before { content: ""; position: absolute; left: 0; top: 0; width: 14px; height: 14px; border-radius: 50%; background: #dfe4ea; border: 2px solid var(--ink); transition: background .4s, border-color .4s; }
+.step.on { opacity: 1; }
+.step.on::before { background: var(--blue-deep); border-color: var(--blue-deep); }
+.step b { display: block; font-size: 15px; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; margin-bottom: 4px; }
+.step span { font-size: 14px; color: var(--muted); line-height: 1.45; }
+@media (max-width: 640px) { .flow { grid-template-columns: repeat(2, 1fr); row-gap: 28px; } .flow::before, .flow::after { display: none; } }
+
+/* ---------- Model sections (pinned, scrubbed) ---------- */
+.vpin { height: calc(var(--vh) * 5); }
+.vgrid { display: grid; gap: clamp(16px, 4vw, 56px); align-items: center; grid-template-columns: 1fr; width: 100%; }
+@media (min-width: 900px) { .vgrid { grid-template-columns: .85fr 1.15fr; } }
+.vstage { position: relative; border-radius: 28px; overflow: hidden; background: var(--ink); height: min(66vh, 620px); order: -1; }
+@media (min-width: 900px) { .vstage { order: 0; height: min(74vh, 660px); } }
+.vstage canvas, .vstage .poster { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.poster { object-fit: cover; opacity: 0; pointer-events: none; }
+.nogl .poster { opacity: 1; } .nogl canvas { display: none; }
+.vtext h2 { font-size: clamp(32px, 4.6vw, 68px); }
+.stagebox { margin: 22px 0 14px; padding: 16px 18px; border-radius: 18px; background: rgba(11,12,14,.28); min-height: 112px; }
+.on-dark .stagebox, .h1sec .stagebox { background: rgba(255,255,255,.07); }
+.stagebox h3 { margin: 0 0 6px; font-size: 22px; font-weight: 600; }
+.stagebox p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--muted); }
+.dots { list-style: none; display: flex; gap: 10px; margin: 0 0 14px; padding: 0; }
+.dots button { width: 14px; height: 14px; padding: 0; border-radius: 50%; border: 2px solid #fff; background: transparent; cursor: pointer; transition: background .3s, transform .3s; }
+.dots button.on { background: #fff; transform: scale(1.25); }
+.dots button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.recycle { padding-block: clamp(80px, 14vh, 160px) clamp(90px, 15vh, 170px); }
+.rgrid { display: grid; gap: clamp(28px, 5vw, 72px); align-items: center; grid-template-columns: 1fr; }
+@media (min-width: 900px) { .rgrid { grid-template-columns: 1.1fr .9fr; } }
+.rgrid .chip { margin-bottom: 18px; --chip-bg: rgba(255,255,255,.2); }
+.tsvgwrap { display: grid; place-items: center; gap: 10px; }
+.tsvg { width: min(80vw, 56vh, 440px); height: auto; overflow: visible; }
+.tsvg .dr { fill: none; stroke: #fff; stroke-width: 1.6; stroke-dasharray: 1; stroke-dashoffset: 1; vector-effect: non-scaling-stroke; }
+.tsvg .gB .dr { stroke: rgba(255,255,255,.85); }
+.tsvg .gC .dr { stroke: var(--ink); stroke-width: 2.4; }
+.tsvg .gC .dot { fill: var(--ink); }
+.tsvg .dot { fill: #fff; transform-box: fill-box; transform-origin: center; }
+.core { fill: #fff; }
+
+/* HYDRA H1: the model is the whole stage */
+.h1sticky { padding-top: 0; justify-content: flex-end; background: radial-gradient(ellipse at 62% 46%, #24272d, var(--ink) 68%); }
+.h1sticky::after { content: ""; position: absolute; right: 0; bottom: 0; width: 38%; height: 34%; background: var(--blue-deep); clip-path: polygon(100% 0, 100% 100%, 0 100%); opacity: .9; pointer-events: none; }
+.h1sticky > canvas, .h1sticky > .poster { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; }
+.h1ui { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 14px; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 26px); pointer-events: none; }
+.h1ui > * { pointer-events: auto; }
+.h1ui .vtext { max-width: 460px; }
+.h1sec .lede { color: var(--silver); }
+.mods { display: flex; flex-wrap: wrap; gap: 8px; }
+.mods button { font: 600 12px/1 var(--font-ui); letter-spacing: .12em; text-transform: uppercase; color: #fff; background: rgba(11,12,14,.55); border: 1px solid rgba(201,209,220,.4); border-radius: 999px; padding: 10px 14px; min-height: 40px; cursor: pointer; transition: background .25s, color .25s, border-color .25s; }
+.mods button.on { background: var(--blue); border-color: var(--blue); color: #04101f; }
+.mods button:hover { border-color: #fff; }
+.exslider { display: none; position: absolute; z-index: 3; right: max(20px, 5vw); top: 76px; align-items: center; gap: 12px; font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: #fff; background: rgba(11,12,14,.7); padding: 10px 16px; border-radius: 999px; }
+.exslider input { accent-color: var(--blue); width: min(40vw, 220px); }
+@media (max-width: 899px) { .h1sticky .stagebox { background: rgba(11,12,14,.6); } .h1ui .vtext .lede { display: none; } .h1ui .vtext h2 { margin-bottom: 0; } }
+
+/* Sentinel */
+.sentinel { padding-block: clamp(100px, 16vh, 180px); }
+.sgrid { display: grid; gap: clamp(32px, 6vw, 96px); align-items: center; grid-template-columns: 1fr; }
+@media (min-width: 900px) { .sgrid { grid-template-columns: 1.1fr .9fr; } }
+.sentinel .chip { margin-bottom: 18px; --chip-bg: rgba(11,12,14,.09); }
+.phonewrap { display: grid; justify-items: center; gap: 12px; }
+.phoneframe { width: min(88vw, 360px); aspect-ratio: 9 / 18.5; border-radius: 46px; padding: 11px; background: linear-gradient(150deg, #f4f6f9, #9ea9b8); box-shadow: 0 30px 50px rgba(11,12,14,.28); }
+.phoneframe iframe { width: 100%; height: 100%; border: 0; border-radius: 36px; background: #0d0d0f; display: block; }
+.shot { flex: 1; min-height: 0; border-radius: 18px; overflow: hidden; position: relative; margin: 14px 0; background: rgba(0,0,0,.18); }
+.shot img { position: absolute; inset: -6%; width: 112%; height: 112%; object-fit: cover; transform: translate(calc((var(--px, .5) - .5) * -22px), calc((var(--py, .5) - .5) * -16px)); transition: transform .25s ease-out; }
+.shot.phone { background: transparent; }
+.shot.phone img { object-fit: contain; inset: 0; width: 100%; height: 100%; }
+a.card { color: var(--pfg); text-decoration: none; }
+a.card:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+
+/* ---------- Founder: white, with an electric-blue arch ---------- */
+.founder { padding-block: clamp(100px, 17vh, 190px); }
+.fgrid { display: grid; gap: clamp(32px, 6vw, 96px); align-items: center; grid-template-columns: 1fr; }
+@media (min-width: 900px) { .fgrid { grid-template-columns: .8fr 1.2fr; } }
+.portrait { position: relative; width: min(100%, 420px); aspect-ratio: 3 / 4; margin-inline: auto; border-radius: 999px 999px 28px 28px; overflow: hidden; background: linear-gradient(165deg, var(--blue), var(--blue-deep) 70%, #0d4fb8); }
+.portrait .pin2 { position: absolute; inset: -12% 0; display: grid; place-items: center; will-change: transform; }
+.portrait img { width: 46%; opacity: .9; filter: grayscale(1) brightness(1.7); mix-blend-mode: screen; }
+.portrait .cap2 { position: absolute; left: 0; right: 0; bottom: 20px; margin: 0; text-align: center; font-size: 11px; letter-spacing: .24em; text-transform: uppercase; color: #fff; }
+.ring { position: absolute; left: 50%; top: 50%; width: 130%; aspect-ratio: 1; border: 1.5px solid rgba(255,255,255,.35); border-radius: 50%; transform: translate(-50%, -50%); }
+.scrub { margin: 0 0 30px; font-size: clamp(26px, 3.6vw, 52px); line-height: 1.18; font-weight: 600; letter-spacing: -.005em; }
+.scrub .sw { opacity: .18; transition: opacity .15s linear; }
+.who { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.who b { font-size: 16px; letter-spacing: .16em; text-transform: uppercase; font-weight: 600; }
+.who span { color: var(--muted); font-size: 15px; }
+
+/* ---------- Contact: graphite with a blue diagonal ---------- */
+.contact { padding-top: clamp(90px, 15vh, 170px); }
+.contact::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 46%; background: var(--blue-deep); clip-path: polygon(34% 0, 100% 0, 100% 100%, 0 100%); pointer-events: none; }
+.contact .wrap { position: relative; z-index: 2; }
+.contact h2 { font-size: clamp(40px, 8vw, 120px); margin-bottom: 30px; max-width: 9em; }
+.mag { display: inline-block; will-change: transform; }
+.contact .cta { justify-content: flex-start; }
+.foot { margin-top: clamp(80px, 14vh, 150px); border-top: 1px solid var(--line); padding-block: 28px 40px; display: flex; flex-wrap: wrap; gap: 18px 36px; align-items: center; justify-content: space-between; text-align: left; }
+.foot .brand { font-size: 13px; min-height: 0; }
+.foot ul { list-style: none; display: flex; gap: 22px; flex-wrap: wrap; margin: 0; padding: 0; }
+.foot a { color: #fff; text-decoration: none; font-size: 13px; letter-spacing: .16em; text-transform: uppercase; }
+.foot a:hover { text-decoration: underline; text-underline-offset: 6px; }
+.foot small { color: var(--silver); font-size: 12.5px; letter-spacing: .04em; flex-basis: 100%; }
+@media (max-width: 700px) { .contact::after { width: 100%; top: 62%; clip-path: polygon(0 24%, 100% 0, 100% 100%, 0 100%); } .contact .foot a, .contact .foot small, .contact .foot .brand { color: #fff; } }
+
+/* ---------- Reduced motion ---------- */
+body.calm [data-reveal], body.calm .split .w > span, body.calm .cap h3, body.calm .cap p { opacity: 1; transform: none; transition: none; }
+body.calm .cap::before { transform: scaleX(1); transition: none; }
+body.calm .xv-in { animation: none; }
+body.calm .vpin { height: auto; }
+body.calm .exslider { display: flex; }
+body.calm .vstage { height: min(60vh, 520px); }
+body.calm .h1sticky { min-height: 90vh; padding-top: 80px; }
+body.calm .sticky { position: static; height: auto; overflow: visible; padding-top: 0; }
+body.calm .track { width: auto; overflow-x: auto; transform: none !important; padding-bottom: 12px; }
+body.calm .scrub .sw { opacity: 1; }
+body.calm .pfoot, body.calm .cue { display: none; }
+body.calm .tsvg .dr { stroke-dashoffset: 0; }
+</style>
+
+<canvas id="stage" aria-label="Janus Tech Industries logo, a 3D scene"></canvas>
+<div class="seam" id="seam"></div>
+<div class="flood" id="flood"></div>
+
+<main class="scroller locked" id="scroller">
+  <section class="hero" id="top">
+    <div class="hero-stick" id="herostick">
+      <div class="hero-copy" id="hero">
+        <h1>Software, security testing and ideas that solve real problems.</h1>
+        <p>Janus Tech Industries builds software products, tests software and AI systems the way an attacker would, and protects the servers they run on.</p>
+        <div class="cta"><a class="btn primary" href="#products">Explore products</a><a class="btn" href="#contact">Talk to the team</a></div>
+      </div>
+      <div class="cue" id="cue"><span>Scroll</span><i></i></div>
+    </div>
+  </section>
+
+  <div class="band" aria-hidden="true">
+    <div class="mq"><span>Software</span><b>/</b><span class="o">Security</span><b>/</b><span>Red team</span><b>/</b><span class="o">AI testing</span><b>/</b><span>Servers</span><b>/</b><span class="o">Ideas</span><b>/</b></div>
+  </div>
+
+  <section class="sec products on-light slant" id="products" aria-label="Upcoming products and concepts">
+    <div class="pin" id="pin1">
+      <div class="sticky">
+        <div class="sec-head"><h2 class="split">What we are building next.</h2></div>
+        <div class="track" id="track">
+          <a class="card p-blue" href="#geoenergy">
+            <div class="top"><span class="chip">Concept</span></div>
+            <div class="shot"><img src="assets/plant.jpg" alt="HYDRA GEOENERGY site with a volcano behind it" loading="lazy"></div>
+            <h3>HYDRA GEOENERGY</h3>
+            <p>A geothermal water-treatment and green-hydrogen plant.</p>
+          </a>
+          <a class="card p-dark" href="#h1">
+            <div class="top"><span class="chip">Concept</span></div>
+            <div class="shot"><img src="assets/h1.png" alt="HYDRA H1 hydrogen fuel-cell car" loading="lazy"></div>
+            <h3>HYDRA H1</h3>
+            <p>A hydrogen fuel-cell car, shown down to its parts.</p>
+          </a>
+          <a class="card p-silver" href="#sentinel">
+            <div class="top"><span class="chip">Demo</span></div>
+            <div class="shot phone"><img src="assets/sentinel.jpg" alt="Sentinel phone-protection app" loading="lazy"></div>
+            <h3>Sentinel</h3>
+            <p>Theft protection and recovery for phones.</p>
+          </a>
+          <a class="card p-dark" href="#recycle">
+            <div class="top"><span class="chip">Concept</span></div>
+            <div class="xv"><div class="xv-in"><div class="stack v-round"><i class="l" style="--i:0"></i><i class="l" style="--i:1"></i><i class="l" style="--i:2"></i><i class="l core" style="--i:3"></i></div></div></div>
+            <h3>Waste recycling plant</h3>
+            <p>Radioactive waste recycled into cleaner energy. Model to come.</p>
+          </a>
+        </div>
+        <div class="pfoot"><div class="pbar"><span id="pfill"></span></div><p class="count" id="pcount">01 / 04</p></div>
+        <p class="note" style="padding-inline:max(20px,5vw)">Move across a card to tilt it. Each one opens its own section below.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec geo on-blue slant" id="geoenergy" aria-label="HYDRA GEOENERGY">
+    <div class="vpin" id="geopin">
+      <div class="sticky">
+        <div class="wrap vgrid">
+          <div class="vtext">
+            <h2 class="split">HYDRA GEOENERGY</h2>
+            <p class="lede">A geothermal water-treatment and green-hydrogen facility concept. Heat from the ground makes power, clean water and hydrogen on one site.</p>
+            <div class="stagebox" aria-live="polite"><h3 id="geoh">The whole site</h3><p id="geop">Scroll to fly through the plant, or move your mouse to look around.</p></div>
+            <ol class="dots" id="geodots" aria-label="Plant stages"><li><button type="button" aria-label="Whole site"></button></li><li><button type="button" aria-label="Geothermal island"></button></li><li><button type="button" aria-label="Water treatment"></button></li><li><button type="button" aria-label="Hydrogen hall"></button></li><li><button type="button" aria-label="Storage and dispatch"></button></li><li><button type="button" aria-label="Control and utilities"></button></li></ol>
+            <p class="note">Concept stage: massing study, no capacities or safety distances are asserted.</p>
+          </div>
+          <div class="vstage"><canvas id="geocv" aria-label="3D model of the HYDRA GEOENERGY plant"></canvas><img class="poster" src="assets/plant.jpg" alt="HYDRA GEOENERGY"></div>
+        </div>
+      </div>
+    </div>
+    <div class="wrap recycle" id="recycle">
+      <div class="rgrid">
+        <div>
+          <span class="chip">Concept</span>
+          <h2 class="split">Waste in, cleaner energy out.</h2>
+          <p class="lede" data-reveal>A plant concept that recycles radioactive waste into cleaner, less harmful energy. The model and technical details will be added; no performance claims are made yet.</p>
+        </div>
+        <div class="tsvgwrap">
+          <svg class="tsvg" id="tsvg" viewBox="0 0 400 400" aria-hidden="true">
+            <g id="rot" style="transform-origin:200px 200px">
+              <g class="grp gA"><circle class="dr" cx="200" cy="200" r="170" pathLength="1"/><circle class="dr" cx="200" cy="200" r="130" pathLength="1"/><circle class="dr" cx="200" cy="200" r="90" pathLength="1"/><circle class="dot" cx="200" cy="30" r="5"/><circle class="dot" cx="330" cy="200" r="5"/><circle class="dot" cx="200" cy="290" r="5"/></g>
+              <g class="grp gB"><polygon class="dr" points="200,50 330,125 330,275 200,350 70,275 70,125" pathLength="1"/><polygon class="dr" points="200,100 287,150 287,250 200,300 113,250 113,150" pathLength="1"/><path class="dr" d="M200 50 L200 350 M70 125 L330 275 M330 125 L70 275" pathLength="1"/></g>
+              <g class="grp gC"><path class="dr" d="M20 200 H120 L150 170 H250 L280 200 H380" pathLength="1"/><path class="dr" d="M200 20 V100 L230 130 V200" pathLength="1"/><path class="dr" d="M200 380 V300 L170 270 V200" pathLength="1"/><circle class="dot" cx="20" cy="200" r="5"/><circle class="dot" cx="380" cy="200" r="5"/><circle class="dot" cx="200" cy="20" r="5"/><circle class="dot" cx="200" cy="380" r="5"/></g>
+            </g>
+            <circle class="core" id="core" cx="200" cy="200" r="9" style="transform-origin:200px 200px"/>
+          </svg>
+          <p class="note">Placeholder drawing until the model arrives.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec h1sec on-dark slant" id="h1" aria-label="HYDRA H1">
+    <div class="vpin" id="h1pin">
+      <div class="sticky h1sticky">
+        <canvas id="h1cv" aria-label="3D model of the HYDRA H1 car"></canvas><img class="poster" src="assets/h1.png" alt="HYDRA H1">
+        <div class="wrap h1ui">
+          <div class="vtext">
+            <h2 class="split">HYDRA H1</h2>
+            <p class="lede">A hydrogen fuel-cell car concept. It carries its own hydrogen tanks and fuel cell; the hydrogen is what GEOENERGY is designed to make.</p>
+            <div class="stagebox" aria-live="polite"><h3 id="h1h">Sleek assembly</h3><p id="h1p">Scroll to pull the car apart, one system at a time.</p></div>
+          </div>
+          <div class="mods" id="mods" role="group" aria-label="Car systems">
+            <button type="button">Assembled</button><button type="button">Hydrogen and fuel cell</button><button type="button">Battery and electrical</button><button type="button">Drivetrain</button><button type="button">Thermal</button><button type="button">Chassis and body</button>
+          </div>
+        </div>
+        <label class="exslider"><span>Explode</span><input id="exrange" type="range" min="0" max="100" value="60" aria-label="Explode the car"></label>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec sentinel on-light slant rev" id="sentinel" aria-label="Sentinel">
+    <div class="wrap sgrid">
+      <div>
+        <span class="chip">Demo</span>
+        <h2 class="split">Sentinel keeps a stolen phone findable.</h2>
+        <p class="lede" data-reveal>A phone-protection concept. Report a device stolen, see its last known location, get alerted when the SIM is removed, and keep its identity through a factory reset. You can also check a used phone before buying it. Try the demo; everything in it is simulated.</p>
+        <ul class="caps">
+          <li class="cap"><h3>Report and recover</h3><p>Flag the phone, lock it remotely, and request a new location fix.</p></li>
+          <li class="cap"><h3>Survives a reset</h3><p>The identity persists, so a wiped phone still asks for its owner.</p></li>
+          <li class="cap"><h3>Check before you buy</h3><p>Look up a used phone and see if it has an active theft report.</p></li>
+        </ul>
+      </div>
+      <div class="phonewrap" data-reveal="scale"><div class="phoneframe"><iframe id="sentframe" title="Sentinel demo" data-src="sentinel.html" loading="lazy"></iframe></div><p class="note">Interactive demo with fictional data.</p></div>
+    </div>
+  </section>
+
+  <section class="sec cyber on-silver slant rev" id="security" aria-label="Cyber firm">
+    <div class="wrap">
+      <div class="grid">
+        <div>
+          <h2 class="split">Break it before someone else does.</h2>
+          <p class="lede" data-reveal>A team of red teamers and penetration testers who attack software and AI systems the way a real adversary would, then help close what they find. The same team protects the servers those systems run on.</p>
+          <ul class="caps">
+            <li class="cap"><h3>Red teaming</h3><p>Realistic, goal-driven attack simulations against your people, process and systems.</p></li>
+            <li class="cap"><h3>Penetration testing</h3><p>Software and AI systems tested for the flaws attackers look for first, including model and prompt abuse.</p></li>
+            <li class="cap"><h3>Server protection</h3><p>Hardening and monitoring for the machines that keep your product online.</p></li>
+          </ul>
+        </div>
+        <div class="netwrap" data-reveal="scale"><canvas id="net" aria-label="Illustrative network map with a scanning sweep and an attack path"></canvas><p class="netcap">Illustration, not live data</p></div>
+      </div>
+      <div class="flow" id="flow">
+        <div class="step"><b>Scope</b><span>Agree targets and rules</span></div>
+        <div class="step"><b>Probe</b><span>Map the attack surface</span></div>
+        <div class="step"><b>Exploit</b><span>Prove what is reachable</span></div>
+        <div class="step"><b>Fix</b><span>Report and retest</span></div>
+      </div>
+      <p class="note" style="margin-top:18px">Process shown is a placeholder; the final method will be confirmed.</p>
+    </div>
+  </section>
+
+  <section class="sec founder on-light slant rev" id="founder" aria-label="About the founder">
+    <div class="wrap">
+      <div class="fgrid">
+        <div class="portrait" data-reveal="scale"><div class="ring"></div><div class="pin2" data-par="-.08"><img data-icon alt=""></div><p class="cap2">Founder photo to come</p></div>
+        <div>
+          <p class="scrub" id="scrub">A note from the founder will live here: why Janus exists, what it builds, and the problems it intends to solve for the people who use it.</p>
+          <div class="who" data-reveal><b>Founder name</b><span>Role and background to be added</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec contact on-dark slant" id="contact" aria-label="Contact">
+    <div class="wrap">
+      <h2 class="split">Let us build the next thing.</h2>
+      <div class="cta" data-reveal><span class="mag"><a class="btn primary" href="#contact">Talk to the team</a></span><span class="mag"><a class="btn" href="#top">Back to top</a></span></div>
+      <footer class="foot">
+        <a class="brand" href="#top"><img data-icon alt="" width="30"><span>Janus Tech Industries</span></a>
+        <ul><li><a href="#products">Products</a></li><li><a href="#geoenergy">Energy</a></li><li><a href="#h1">H1</a></li><li><a href="#sentinel">Sentinel</a></li><li><a href="#security">Security</a></li><li><a href="#founder">Founder</a></li></ul>
+        <small>Demo build with placeholder content. Contact details, copy and models will be added.</small>
+      </footer>
+    </div>
+  </section>
+</main>
+
+<canvas class="pxstage" id="pxstage" aria-hidden="true"></canvas>
+<div class="loadwrap" id="loader" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+  <p class="loadlbl">Janus Tech Industries</p>
+  <p class="loadnum"><span id="loadpct">0</span><small>%</small></p>
+</div>
+<p class="status" id="status" role="status">Waiting for the script to start</p>
+
+<div class="prog" id="prog"></div>
+<header class="nav" id="nav">
+  <a class="brand" href="#top" aria-label="Janus Tech Industries home"><img id="brandimg" alt="" width="36"><span>Janus</span></a>
+  <ul id="navlinks">
+    <li><a class="link" href="#products">Products</a></li>
+    <li><a class="link" href="#geoenergy">Energy</a></li>
+    <li><a class="link" href="#h1">H1</a></li>
+    <li><a class="link" href="#sentinel">Sentinel</a></li>
+    <li><a class="link" href="#security">Security</a></li>
+    <li><a class="link" href="#founder">Founder</a></li>
+  </ul>
+</header>
+
+<div class="rm" id="rm" hidden><span>Your device has reduced motion turned on, so you get the calm version.</span><button class="replay" id="rmfull" type="button">Play full animation</button></div>
+<div class="hud-top"><button class="replay" id="replay" type="button">Replay intro</button></div>
+<div class="fallback" id="fallback"><p>The page could not start.</p></div>
+<noscript><style>.loadwrap{display:none}.scroller{overflow-y:auto !important}.nav,.hero-copy>*{opacity:1 !important;transform:none !important}</style></noscript>
+
+<style>@media (min-width: 1080px) { .nav ul { display: flex; } }</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@400;500;600&display=swap">
+<script src="app.js"></script>
+
+</body></html>
